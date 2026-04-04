@@ -6,10 +6,17 @@ load_dotenv()  # Load credentials from .env file
 
 def get_connection():
     """
-    Returns a new PostgreSQL database connection.
-    Credentials are loaded from the .env file.
+    Supports both:
+    - Local: individual DB_HOST, DB_PORT... from .env
+    - Cloud: single DATABASE_URL from Render
     """
-    try:
+    database_url = os.getenv("DATABASE_URL")
+
+    if database_url:
+        # Render provides DATABASE_URL — use it directly
+        conn = psycopg2.connect(database_url)
+    else:
+        # Local development — use individual variables
         conn = psycopg2.connect(
             host=os.getenv("DB_HOST", "localhost"),
             port=os.getenv("DB_PORT", "5432"),
@@ -17,7 +24,4 @@ def get_connection():
             user=os.getenv("DB_USER"),
             password=os.getenv("DB_PASSWORD")
         )
-        return conn
-    except psycopg2.OperationalError as e:
-        print(f"❌ Database connection failed: {e}")
-        raise
+    return conn
